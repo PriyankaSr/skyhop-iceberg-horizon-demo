@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="snowflake-source" content="cortex-agent-authored" />
+<title>One Copy, Many Engines — Snowflake Dev Days APAC</title>
+<script type="application/json" id="snowflake-report-metadata">
+{
+  "generated": "2026-12-01",
+  "intent": "Story-led technical presentation for Snowflake Dev Days APAC (7-9 Dec): Build a multi-engine stack on a single governed data copy. Presenter: Priyanka Srivastava. Covers the full session abstract: Iceberg v3, Snowflake Storage for Iceberg, Horizon universal governance + cross-engine FGAC, open data sharing.",
+  "dataSources": [
+    {
+      "type": "file",
+      "path": "Dev day/FY27Q4_APJ_Dev Days - WN212B_Summit26_What's New_ Build a multi-engine stack on a single governed data copy_readonly.pptx"
+    }
+  ],
+  "sections": [
+    {
+      "id": "s-title",
+      "title": "Title"
+    },
+    {
+      "id": "s-monday",
+      "title": "Chapter 1: Monday at SkyHop Air"
+    },
+    {
+      "id": "s-cast",
+      "title": "The cast"
+    },
+    {
+      "id": "s-sprawl",
+      "title": "How we got here: copy sprawl"
+    },
+    {
+      "id": "s-cost",
+      "title": "The real cost"
+    },
+    {
+      "id": "s-rootcause",
+      "title": "Root cause"
+    },
+    {
+      "id": "s-principles",
+      "title": "Chapter 2: Architecture principles"
+    },
+    {
+      "id": "s-target",
+      "title": "Target architecture"
+    },
+    {
+      "id": "s-map",
+      "title": "Principle to capability map"
+    },
+    {
+      "id": "s-explain-iceberg",
+      "title": "Explainer: What is Apache Iceberg v3?"
+    },
+    {
+      "id": "s-explain-horizon",
+      "title": "Explainer: What is Horizon Catalog?"
+    },
+    {
+      "id": "s-new",
+      "title": "Chapter 3: What's new"
+    },
+    {
+      "id": "s-new-storage",
+      "title": "What's new: Snowflake Storage for Iceberg"
+    },
+    {
+      "id": "s-new-v3",
+      "title": "What's new: Iceberg v3"
+    },
+    {
+      "id": "s-new-horizon",
+      "title": "What's new: Horizon universal governance"
+    },
+    {
+      "id": "s-new-fgac",
+      "title": "What's new: policies across engines"
+    },
+    {
+      "id": "s-new-sharing",
+      "title": "What's new: open data sharing"
+    },
+    {
+      "id": "s-explain-setup",
+      "title": "How the demo setup works"
+    },
+    {
+      "id": "s-demo",
+      "title": "Chapter 4: Demo overview"
+    },
+    {
+      "id": "s-act1",
+      "title": "Act 1: One command, open table"
+    },
+    {
+      "id": "s-act2",
+      "title": "Act 2: Live data in"
+    },
+    {
+      "id": "s-act3",
+      "title": "Act 3: Govern once"
+    },
+    {
+      "id": "s-act4",
+      "title": "Act 4: Another engine, same rules"
+    },
+    {
+      "id": "s-act5",
+      "title": "Act 5: Changes and audit"
+    },
+    {
+      "id": "s-act6",
+      "title": "Act 6: AI on the same copy"
+    },
+    {
+      "id": "s-after",
+      "title": "Chapter 5: Monday, after"
+    },
+    {
+      "id": "s-tradeoffs",
+      "title": "Architect trade-offs"
+    },
+    {
+      "id": "s-path",
+      "title": "Adoption path"
+    },
+    {
+      "id": "s-coverage",
+      "title": "What we covered"
+    },
+    {
+      "id": "s-takeaways",
+      "title": "Takeaways"
+    },
+    {
+      "id": "s-app-repo",
+      "title": "Appendix A: Repo and setup"
+    },
+    {
+      "id": "s-app-objects",
+      "title": "Appendix B: What gets built"
+    },
+    {
+      "id": "s-app-run",
+      "title": "Appendix C: Run sequence and verified results"
+    },
+    {
+      "id": "s-app-auth",
+      "title": "Appendix D: How the external engine connects"
+    },
+    {
+      "id": "s-app-lessons",
+      "title": "Appendix E: Lessons from building it"
+    }
+  ],
+  "producerNotes": "Demo acts 1-6 reflect the build tested on AWS ap-southeast-2 (skyhop_demo/). Narrative and fictional company (SkyHop Air) are illustrative. Feature status labels reflect the Summit '26 WN212B deck; re-verify GA/preview status in the target account before presenting. No live data queried."
+}
+</script>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f7f9fc, #0b1020);
+    --panel: light-dark(#ffffff, #121a30);
+    --ink: light-dark(#14213d, #e8edf7);
+    --muted: light-dark(#5b6b85, #9aa8c2);
+    --line: light-dark(#dbe3ef, #26324f);
+    --sf: #29b5e8;
+    --sf-deep: light-dark(#0b6e99, #7fd3f3);
+    --warn: light-dark(#c2410c, #fb923c);
+    --ok: light-dark(#15803d, #4ade80);
+    --bad: light-dark(#b91c1c, #f87171);
+    --code-bg: light-dark(#0f172a, #050914);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, "Segoe UI", system-ui, Roboto, sans-serif; }
+  .deck { position: relative; width: 100%; height: 100vh; overflow: hidden; }
+  section.slide {
+    position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center;
+    padding: clamp(20px, 5vw, 72px) clamp(20px, 7vw, 110px) clamp(60px, 8vh, 90px);
+    overflow-y: auto;
+  }
+  section.slide.active { display: flex; animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .kicker { text-transform: uppercase; letter-spacing: .14em; font-size: clamp(11px, 1.1vw, 14px);
+    color: var(--sf-deep); font-weight: 700; margin-bottom: 10px; }
+  h1 { font-size: clamp(30px, 5vw, 64px); line-height: 1.05; margin: 0 0 18px; }
+  h2 { font-size: clamp(24px, 3.4vw, 44px); line-height: 1.12; margin: 0 0 18px; }
+  h3 { font-size: clamp(16px, 1.6vw, 21px); margin: 0 0 8px; }
+  p, li { font-size: clamp(15px, 1.5vw, 21px); line-height: 1.5; }
+  .lead { font-size: clamp(17px, 2vw, 26px); color: var(--muted); max-width: 60ch; }
+  .muted { color: var(--muted); }
+  .accent { color: var(--sf-deep); }
+  .bad { color: var(--bad); } .ok { color: var(--ok); } .warn { color: var(--warn); }
+  .grid { display: grid; gap: clamp(12px, 1.8vw, 24px); grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: clamp(14px, 1.6vw, 22px); }
+  .card p, .card li { font-size: clamp(14px, 1.25vw, 18px); margin: 4px 0; }
+  .card ul { padding-left: 18px; margin: 6px 0 0; }
+  .big { font-size: clamp(30px, 4vw, 54px); font-weight: 800; color: var(--sf-deep); line-height: 1; }
+  .quote { border-left: 4px solid var(--sf); padding: 6px 0 6px 18px; font-style: italic;
+    font-size: clamp(17px, 2vw, 26px); max-width: 55ch; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid currentColor; margin-left: 6px; vertical-align: middle; font-style: normal; }
+  .pill.ga { color: var(--ok); } .pill.pv { color: var(--warn); }
+  pre { background: var(--code-bg); color: #dbeafe; border-radius: 12px; padding: clamp(12px, 1.5vw, 20px);
+    font: clamp(12px, 1.15vw, 16px)/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    overflow-x: auto; margin: 0; border: 1px solid var(--line); }
+  pre .c { color: #7c8db5; } pre .k { color: #7fd3f3; font-weight: 600; } pre .s { color: #fcd34d; }
+  .split { display: grid; gap: clamp(14px, 2vw, 32px); grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: clamp(13px, 1.25vw, 18px); }
+  th, td { border-bottom: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
+  th { color: var(--sf-deep); font-weight: 700; }
+  svg { max-width: 100%; height: auto; }
+  .say { margin-top: 18px; font-size: clamp(13px, 1.15vw, 16px); color: var(--muted);
+    border-top: 1px dashed var(--line); padding-top: 10px; }
+  .say b { color: var(--sf-deep); }
+  body.hide-notes .say { display: none; }
+  .actbar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .actbar span { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .actbar span.on { background: var(--sf); color: #04131c; border-color: var(--sf); font-weight: 700; }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; align-items: center; gap: 10px;
+    padding: 10px clamp(12px, 3vw, 28px); background: light-dark(rgba(247,249,252,.92), rgba(11,16,32,.92));
+    border-top: 1px solid var(--line); z-index: 5; }
+  .nav button { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); cursor: pointer; }
+  .nav button:focus-visible { outline: 2px solid var(--sf); outline-offset: 2px; }
+  .nav .count { font-size: 13px; color: var(--muted); min-width: 64px; }
+  .nav .title { font-size: 13px; color: var(--muted); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--sf); z-index: 6; transition: width .3s; }
+  .flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .flow .step { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: clamp(13px, 1.2vw, 17px); }
+  .flow .arrow { color: var(--sf-deep); font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- 1 TITLE -->
+<section class="slide" id="s-title" data-title="Title">
+  <div class="kicker">Snowflake Dev Days · APAC Virtual · 7–9 December</div>
+  <h1>One Copy, Many Engines</h1>
+  <p class="lead">Building a multi-engine stack on a <b>single governed data copy</b>: an architect's story, with a live build.</p>
+  <p style="margin-top:28px"><b>Priyanka Srivastava</b><br><span class="muted">Principal Consultant, Mantel Group · Snowflake Data Superhero</span></p>
+  <div class="say"><b>Say:</b> "Today isn't a feature tour. I'll tell you a story I've seen at almost every enterprise I've worked with, then build the fix live in about 20 minutes."</div>
+</section>
+
+<!-- 2 MONDAY -->
+<section class="slide" id="s-monday" data-title="Chapter 1: Monday at SkyHop Air">
+  <div class="kicker">Chapter 1 · The problem</div>
+  <h2>Monday, 8:30am at SkyHop Air ✈</h2>
+  <p class="lead">SkyHop Air is a fictional low-cost carrier, but you'll recognise every part of this.</p>
+  <div class="grid" style="margin-top:18px">
+    <div class="card"><h3>📊 Exec dashboard</h3><p>Load factor for SYD–MEL: <b>87%</b></p></div>
+    <div class="card"><h3>🧪 Pricing ML model</h3><p>Load factor for SYD–MEL: <b>82%</b></p></div>
+    <div class="card"><h3>🤖 New AI assistant</h3><p>"Load factor for SYD–MEL is <b>91%</b>."</p></div>
+    <div class="card" style="border-color:var(--bad)"><h3 class="bad">🔒 Security alert</h3><p>Passport numbers found <b>unmasked</b> in a Spark scratch table.</p></div>
+  </div>
+  <p class="quote" style="margin-top:22px">"Three numbers, one leak, and nobody can say which copy is the truth."</p>
+  <div class="say"><b>Say:</b> "Hands up if you've been in this meeting." Pause. "None of these teams did anything wrong. The architecture did."</div>
+</section>
+
+<!-- 3 CAST -->
+<section class="slide" id="s-cast" data-title="The cast">
+  <div class="kicker">Chapter 1 · The people</div>
+  <h2>Meet the team</h2>
+  <div class="grid">
+    <div class="card"><h3>Maya · Data Engineer</h3><p>Owns bookings in Snowflake. Writes the masking policies.</p><p class="muted">"My policies are perfect… inside Snowflake."</p></div>
+    <div class="card"><h3>Arjun · ML Engineer</h3><p>Lives in Spark. Needs raw bookings for demand forecasting.</p><p class="muted">"I just export a copy nightly. It's faster."</p></div>
+    <div class="card"><h3>Lena · CISO</h3><p>Has to prove who saw passenger PII, across every engine.</p><p class="muted">"I can audit one platform. We run four."</p></div>
+    <div class="card"><h3>Raj · Head of Analytics</h3><p>Wants an AI agent that execs can trust.</p><p class="muted">"The agent is only as good as the copy it reads."</p></div>
+  </div>
+  <div class="say"><b>Say:</b> "Keep these four in mind. Every design decision today has to work for all of them, not just one."</div>
+</section>
+
+<!-- 4 SPRAWL -->
+<section class="slide" id="s-sprawl" data-title="How we got here: copy sprawl">
+  <div class="kicker">Chapter 1 · How we got here</div>
+  <h2>Every new engine brought another copy</h2>
+  <svg viewBox="0 0 900 330" role="img" aria-label="One source copied into four platforms, each with its own policies">
+    <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#29b5e8"/></marker></defs>
+    <rect x="20" y="130" width="170" height="70" rx="12" fill="none" stroke="#29b5e8" stroke-width="2"/>
+    <text x="105" y="160" text-anchor="middle" fill="currentColor" font-size="17" font-weight="700">Booking system</text>
+    <text x="105" y="183" text-anchor="middle" fill="#8a9bb8" font-size="13">source of truth</text>
+    <g font-size="15" fill="currentColor">
+      <rect x="380" y="10" width="220" height="62" rx="10" fill="none" stroke="#8a9bb8"/><text x="490" y="36" text-anchor="middle" font-weight="700">Snowflake copy</text><text x="490" y="58" text-anchor="middle" fill="#8a9bb8" font-size="13">masking v3 · BI</text>
+      <rect x="380" y="92" width="220" height="62" rx="10" fill="none" stroke="#8a9bb8"/><text x="490" y="118" text-anchor="middle" font-weight="700">Lake (Parquet) copy</text><text x="490" y="140" text-anchor="middle" fill="#8a9bb8" font-size="13">bucket IAM only</text>
+      <rect x="380" y="174" width="220" height="62" rx="10" fill="none" stroke="#f87171"/><text x="490" y="200" text-anchor="middle" font-weight="700">Spark scratch copy</text><text x="490" y="222" text-anchor="middle" fill="#f87171" font-size="13">no masking ⚠</text>
+      <rect x="380" y="256" width="220" height="62" rx="10" fill="none" stroke="#8a9bb8"/><text x="490" y="282" text-anchor="middle" font-weight="700">Partner extract (CSV)</text><text x="490" y="304" text-anchor="middle" fill="#8a9bb8" font-size="13">SFTP nightly</text>
+    </g>
+    <g stroke="#29b5e8" stroke-width="2" fill="none" marker-end="url(#ar)">
+      <path d="M190,150 C280,150 290,41 375,41"/><path d="M190,160 C290,160 290,123 375,123"/>
+      <path d="M190,172 C290,172 290,205 375,205"/><path d="M190,182 C280,182 290,287 375,287"/>
+    </g>
+    <g font-size="14" fill="#8a9bb8"><text x="630" y="46">→ load factor = 87%</text><text x="630" y="128">→ ??? (no semantics)</text><text x="630" y="210">→ load factor = 82%</text><text x="630" y="292">→ stale by 24h</text></g>
+  </svg>
+  <p class="muted">4 pipelines · 4 storage bills · 4 security models · 3 definitions of one metric</p>
+  <div class="say"><b>Say:</b> "Nobody designs this on purpose. It builds up one reasonable decision at a time."</div>
+</section>
+
+<!-- 5 COST -->
+<section class="slide" id="s-cost" data-title="The real cost">
+  <div class="kicker">Chapter 1 · What it costs</div>
+  <h2>Each copy costs you three ways</h2>
+  <div class="grid">
+    <div class="card"><div class="big">$$</div><h3>Cost grows with every copy</h3><p>Pipelines, storage, compute and engineering hours to keep copies in sync. AI makes it worse: more copies means more noise in each answer.</p></div>
+    <div class="card"><div class="big bad">🔓</div><h3>Governance splits</h3><p>A policy defined in one engine stops at that engine's boundary. Each new engine adds risk.</p></div>
+    <div class="card"><div class="big warn">≠</div><h3>Context drifts</h3><p>Business definitions diverge across tools. Trust erodes, and AI gets inconsistent input.</p></div>
+  </div>
+  <div class="say"><b>Say:</b> "The storage bill is the cost you can see. The split governance is the one that ends up in the news."</div>
+</section>
+
+<!-- 6 ROOT CAUSE -->
+<section class="slide" id="s-rootcause" data-title="Root cause">
+  <div class="kicker">Chapter 1 · Root cause</div>
+  <h2>The copies are a symptom.<br><span class="accent">Tight coupling is the cause.</span></h2>
+  <div class="split">
+    <div class="card"><h3>What we built (coupled)</h3><ul>
+      <li>Storage format is chosen by the engine</li>
+      <li>Policies live <i>inside</i> each engine</li>
+      <li>Semantics live inside each BI or ML tool</li>
+      <li>So data has to move to the engine that can use it</li></ul></div>
+    <div class="card" style="border-color:var(--sf)"><h3 class="accent">What we need (decoupled)</h3><ul>
+      <li>Open table format that every engine understands</li>
+      <li>One catalog that holds the policies</li>
+      <li>Semantics stored with the data</li>
+      <li>So engines come to the data instead</li></ul></div>
+  </div>
+  <div class="say"><b>Say:</b> "As architects, our job isn't to pick the winning engine. It's to make the engine a replaceable part."</div>
+</section>
+
+<!-- 7 PRINCIPLES -->
+<section class="slide" id="s-principles" data-title="Chapter 2: Architecture principles">
+  <div class="kicker">Chapter 2 · The architecture</div>
+  <h2>Five principles I hold every design to</h2>
+  <div class="grid">
+    <div class="card"><div class="big">1</div><h3>Storage is open</h3><p>Apache Iceberg. No engine owns your bytes.</p></div>
+    <div class="card"><div class="big">2</div><h3>The catalog is the control plane</h3><p>Access rules, masking and audit live in the catalog, not in each engine.</p></div>
+    <div class="card"><div class="big">3</div><h3>Engines are interchangeable</h3><p>Choose per workload: SQL, Spark ML, streaming. Data stays where it is.</p></div>
+    <div class="card"><div class="big">4</div><h3>Meaning travels</h3><p>Semantic definitions sit next to the tables, so BI and AI agree.</p></div>
+    <div class="card"><div class="big">5</div><h3>Share ≠ copy</h3><p>Consumers query in place, even across regions and clouds.</p></div>
+  </div>
+  <div class="say"><b>Say:</b> "Tell your vendors, including Snowflake, to meet these. Now let me show how Snowflake meets each one."</div>
+</section>
+
+<!-- 8 TARGET -->
+<section class="slide" id="s-target" data-title="Target architecture">
+  <div class="kicker">Chapter 2 · Target state</div>
+  <h2>SkyHop's target: one copy, one rulebook</h2>
+  <svg viewBox="0 0 900 360" role="img" aria-label="Engines on top of Horizon Catalog on top of one managed Iceberg table">
+    <g font-size="15" fill="currentColor" text-anchor="middle">
+      <rect x="20" y="10" width="200" height="60" rx="10" fill="none" stroke="#8a9bb8"/><text x="120" y="37" font-weight="700">Snowflake SQL</text><text x="120" y="57" font-size="12" fill="#8a9bb8">Maya · BI</text>
+      <rect x="240" y="10" width="200" height="60" rx="10" fill="none" stroke="#8a9bb8"/><text x="340" y="37" font-weight="700">PyIceberg / Spark</text><text x="340" y="57" font-size="12" fill="#8a9bb8">Arjun · ML (no warehouse)</text>
+      <rect x="460" y="10" width="200" height="60" rx="10" fill="none" stroke="#8a9bb8"/><text x="560" y="37" font-weight="700">PyIceberg / Trino</text><text x="560" y="57" font-size="12" fill="#8a9bb8">any open-source client</text>
+      <rect x="680" y="10" width="200" height="60" rx="10" fill="none" stroke="#8a9bb8"/><text x="780" y="37" font-weight="700">Cortex Agent</text><text x="780" y="57" font-size="12" fill="#8a9bb8">Raj · AI</text>
+    </g>
+    <g stroke="#29b5e8" stroke-width="2"><line x1="120" y1="70" x2="120" y2="110"/><line x1="340" y1="70" x2="340" y2="110"/><line x1="560" y1="70" x2="560" y2="110"/><line x1="780" y1="70" x2="780" y2="110"/></g>
+    <rect x="20" y="110" width="860" height="110" rx="14" fill="rgba(41,181,232,.12)" stroke="#29b5e8" stroke-width="2"/>
+    <text x="450" y="142" text-anchor="middle" fill="currentColor" font-size="20" font-weight="800">Snowflake Horizon Catalog (built on Apache Polaris)</text>
+    <text x="450" y="170" text-anchor="middle" fill="currentColor" font-size="14">Iceberg REST Catalog API · RBAC · row access + masking policies · tags</text>
+    <text x="450" y="195" text-anchor="middle" fill="currentColor" font-size="14">Access History (all engines) · semantic views · lineage · Lena's single audit view</text>
+    <line x1="450" y1="220" x2="450" y2="255" stroke="#29b5e8" stroke-width="2"/>
+    <rect x="160" y="255" width="580" height="90" rx="14" fill="none" stroke="currentColor" stroke-width="2"/>
+    <text x="450" y="288" text-anchor="middle" fill="currentColor" font-size="18" font-weight="800">SKYHOP.CORE.BOOKINGS: ONE Iceberg v3 table</text>
+    <text x="450" y="314" text-anchor="middle" fill="#8a9bb8" font-size="14">Snowflake Storage for Apache Iceberg: managed, encrypted, fail-safe</text>
+    <text x="450" y="334" text-anchor="middle" fill="#8a9bb8" font-size="14">fed live by Snowpipe Streaming</text>
+  </svg>
+  <div class="say"><b>Say:</b> "Read it from the bottom: one table, one catalog, as many engines as you need. No copies, so there's nothing to sync."</div>
+</section>
+
+<!-- 9 MAP -->
+<section class="slide" id="s-map" data-title="Principle to capability map">
+  <div class="kicker">Chapter 2 · How Snowflake delivers it</div>
+  <h2>Principle → capability</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Principle</th><th>Snowflake capability</th><th>Solves for</th></tr></thead>
+    <tbody>
+      <tr><td>Open storage, without running it yourself</td><td>Snowflake Storage for Apache Iceberg · Iceberg v3 (VARIANT, deletion vectors, row lineage)</td><td>Maya, Finance</td></tr>
+      <tr><td>Catalog = control plane</td><td>Horizon Catalog · Iceberg REST catalog: external read <span class="pill ga">GA</span> and write <span class="pill ga">GA</span></td><td>Arjun</td></tr>
+      <tr><td>Govern once</td><td>Row and column policies enforced in Spark: Spark Connector <span class="pill ga">GA</span> · Scan Plan API <span class="pill pv">Preview</span></td><td>Lena</td></tr>
+      <tr><td>Federate what you already have</td><td>Catalog-Linked Databases (Glue, Unity, Polaris) · govern external tables in place <span class="pill pv">Preview</span></td><td>Platform team</td></tr>
+      <tr><td>Audit every engine</td><td><code>ACCESS_HISTORY</code> with <code>event_source = 'horizon_irc'</code> <span class="pill pv">Preview</span></td><td>Lena</td></tr>
+      <tr><td>Meaning travels</td><td>Semantic views + Cortex Agent on the same tables</td><td>Raj</td></tr>
+      <tr><td>Share ≠ copy</td><td>Sharing of Iceberg and Delta tables · open sharing with non-Snowflake consumers via the REST catalog</td><td>Partners</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted" style="font-size:13px">Status labels as of Summit '26. Check them in your own account and region before you adopt.</p>
+</section>
+
+<!-- E1 WHAT IS ICEBERG -->
+<section class="slide" id="s-explain-iceberg" data-title="Explainer: What is Apache Iceberg v3?">
+  <div class="kicker">The basics · 1 of 2</div>
+  <h2>What is Apache Iceberg, and what's new in v3?</h2>
+  <div class="split">
+    <div class="card"><h3>Iceberg in one sentence</h3>
+      <p>An <b>open table format</b>: a standard way to store a table as files, so <b>any engine</b> (Snowflake, Spark, Trino, Python) can read and write the <b>same table</b>.</p>
+      <svg viewBox="0 0 420 210" role="img" aria-label="Iceberg layers: catalog, metadata, data files">
+        <g font-size="13" fill="currentColor" text-anchor="middle">
+          <rect x="10" y="8" width="400" height="44" rx="8" fill="rgba(41,181,232,.15)" stroke="#29b5e8"/>
+          <text x="210" y="27" font-weight="700">Catalog</text><text x="210" y="44" font-size="11">"where is table BOOKINGS right now?"</text>
+          <rect x="10" y="80" width="400" height="44" rx="8" fill="none" stroke="#8a9bb8"/>
+          <text x="210" y="99" font-weight="700">Metadata (snapshots, schema)</text><text x="210" y="116" font-size="11">which files make up the table · history · time travel</text>
+          <rect x="10" y="152" width="400" height="44" rx="8" fill="none" stroke="#8a9bb8"/>
+          <text x="210" y="171" font-weight="700">Data files (Parquet)</text><text x="210" y="188" font-size="11">the actual rows, in cloud storage</text>
+        </g>
+        <g stroke="#29b5e8" stroke-width="2"><line x1="210" y1="52" x2="210" y2="80"/><line x1="210" y1="124" x2="210" y2="152"/></g>
+      </svg>
+      <p class="muted">Like a PDF for tables: the format is open, so no vendor owns your data.</p></div>
+    <div class="card"><h3>What v3 adds</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Feature</th><th>In plain English</th></tr></thead>
+        <tbody>
+          <tr><td><b>Deletion vectors</b></td><td>Deleting or updating rows is fast and tidy, with no pile of "delete files"</td></tr>
+          <tr><td><b>VARIANT</b></td><td>JSON is a proper column type, not text</td></tr>
+          <tr><td><b>Row lineage</b></td><td>Every row has an ID, so tools can tell exactly what changed (CDC)</td></tr>
+          <tr><td><b>Geospatial types</b></td><td>Maps and locations as native columns</td></tr>
+        </tbody></table></div>
+      <p style="margin-top:10px"><b>At SkyHop:</b> bookings live in <b>one Iceberg v3 table</b>, so Snowflake, Arjun's Python tool and the AI all use the same copy.</p></div>
+  </div>
+  <div class="say"><b>Say:</b> "Iceberg is the 'open file format' for tables. v3 makes updates, JSON and change tracking work well, which used to be the reason people kept proprietary copies."</div>
+</section>
+
+<!-- E2 WHAT IS HORIZON -->
+<section class="slide" id="s-explain-horizon" data-title="Explainer: What is Horizon Catalog?">
+  <div class="kicker">The basics · 2 of 2</div>
+  <h2>What is Snowflake Horizon Catalog?</h2>
+  <div class="split">
+    <div class="card"><h3>Horizon in one sentence</h3>
+      <p>The <b>front desk of the library</b>: every engine asks Horizon for a table, and Horizon decides <b>who may see what</b> before handing anything over.</p>
+      <svg viewBox="0 0 420 220" role="img" aria-label="Engines ask Horizon, Horizon checks rules, then grants or refuses access to the files">
+        <g font-size="12" fill="currentColor" text-anchor="middle">
+          <rect x="10" y="10" width="120" height="36" rx="8" fill="none" stroke="#8a9bb8"/><text x="70" y="33">Snowflake SQL</text>
+          <rect x="150" y="10" width="120" height="36" rx="8" fill="none" stroke="#8a9bb8"/><text x="210" y="33">Spark / Python</text>
+          <rect x="290" y="10" width="120" height="36" rx="8" fill="none" stroke="#8a9bb8"/><text x="350" y="33">AI agents</text>
+          <rect x="10" y="80" width="400" height="62" rx="10" fill="rgba(41,181,232,.15)" stroke="#29b5e8" stroke-width="2"/>
+          <text x="210" y="103" font-weight="800" font-size="14">Horizon Catalog</text>
+          <text x="210" y="122" font-size="11">who is asking? which role? which policies apply?</text>
+          <rect x="10" y="172" width="190" height="40" rx="8" fill="none" stroke="#4ade80"/><text x="105" y="197">✔ allowed: files handed over</text>
+          <rect x="220" y="172" width="190" height="40" rx="8" fill="none" stroke="#f87171"/><text x="315" y="197">✖ protected: refused</text>
+        </g>
+        <g stroke="#29b5e8" stroke-width="2"><line x1="70" y1="46" x2="150" y2="80"/><line x1="210" y1="46" x2="210" y2="80"/><line x1="350" y1="46" x2="270" y2="80"/>
+          <line x1="150" y1="142" x2="105" y2="172"/><line x1="270" y1="142" x2="315" y2="172"/></g>
+      </svg></div>
+    <div class="card"><h3>What Horizon does</h3><ul>
+      <li><b>Catalog:</b> knows every table, Snowflake-native or Iceberg, including tables in other catalogs (Glue, Unity, Polaris)</li>
+      <li><b>Open door:</b> speaks the <b>Iceberg REST</b> standard, so outside engines connect without Snowflake software</li>
+      <li><b>Rules:</b> role access, masking and row filters, written once and checked for every engine</li>
+      <li><b>Audit:</b> logs every read and write, from every engine, in Access History</li>
+      <li><b>No lock-in:</b> built on open-source <b>Apache Polaris™</b></li></ul>
+      <p style="margin-top:10px"><b>At SkyHop:</b> Arjun's tool asks Horizon for bookings. Horizon sees the passport rule and <b>refuses the raw files</b>, but gives him the safe summary.</p></div>
+  </div>
+  <div class="say"><b>Say:</b> "Iceberg makes the data open. Horizon makes sure open doesn't mean unprotected."</div>
+</section>
+
+<!-- W0 WHAT'S NEW -->
+<section class="slide" id="s-new" data-title="Chapter 3: What's new">
+  <div class="kicker">Chapter 3 · What's new</div>
+  <h2>Interoperability without compromise: four pieces of news</h2>
+  <div class="grid">
+    <div class="card"><div class="big">1</div><h3>Snowflake Storage for Apache Iceberg™</h3><p>Interoperability without managing buckets.</p></div>
+    <div class="card"><div class="big">2</div><h3>Iceberg v3</h3><p>More use cases can be interoperable: deletes, JSON, CDC, geospatial.</p></div>
+    <div class="card"><div class="big">3</div><h3>Horizon Catalog</h3><p>One set of governance rules across catalogs, and fine-grained policies that persist across engines.</p></div>
+    <div class="card"><div class="big">4</div><h3>Open data sharing</h3><p>Share open data within and outside Snowflake's boundaries.</p></div>
+  </div>
+  <div class="say"><b>Say:</b> "Here's what's new that makes SkyHop's target architecture real. Then I'll build it live." Status labels are as of Summit '26; check them in your own account and region.</div>
+</section>
+
+<!-- W1 STORAGE -->
+<section class="slide" id="s-new-storage" data-title="What's new: Snowflake Storage for Iceberg">
+  <div class="kicker">What's new · 1 of 4</div>
+  <h2>Snowflake Storage for Apache Iceberg™: open tables, no bucket management</h2>
+  <div class="split">
+    <div class="card" style="border-color:var(--bad)"><h3 class="bad">Running your own Iceberg storage</h3><ul>
+      <li>30+ steps per new table: provision the bucket, IAM and trust policies, encryption</li>
+      <li>You run maintenance yourself: compaction, orphan and leaked files, snapshot expiry</li>
+      <li>You build high availability, fail-safe and cross-cloud replication yourself</li>
+      <li>Unpredictable cost: API request fees, storage for inactive files, staff time</li></ul></div>
+    <div class="card" style="border-color:var(--ok)"><h3 class="ok">Snowflake Storage for Iceberg</h3><ul>
+      <li><b>One command:</b> <code>EXTERNAL_VOLUME = SNOWFLAKE_MANAGED</code>, or make it the database default</li>
+      <li>Maintenance, encryption and <b>fail-safe</b> included; supports replication</li>
+      <li><b>No charge for leaked files</b>; requests from the Snowflake engine are bundled</li>
+      <li>Still fully open: <b>any engine reads and writes it via Horizon's Iceberg REST catalog</b></li></ul></div>
+  </div>
+  <div class="table-wrap" style="margin-top:14px"><table>
+    <thead><tr><th>Illustrative TCO (Summit '26 Snowflake estimate)</th><th>Snowflake Storage</th><th>Self-managed Iceberg on S3</th><th>Unity Catalog managed</th><th>AWS S3 Tables</th></tr></thead>
+    <tbody><tr><td>Relative monthly cost</td><td class="ok"><b>$23.3</b></td><td>$31.1</td><td>$31.2</td><td>$34.1</td></tr></tbody>
+  </table></div>
+  <p class="muted" style="font-size:13px">Snowflake's own comparison from Summit '26; requests from external engines are charged per request. Available on AWS and Azure; not on GCP or government regions at the time of writing.</p>
+  <div class="say"><b>Demo link:</b> Act 1 creates a table like this live. <b>Say:</b> "The best bucket is the one nobody on your team has to manage."</div>
+</section>
+
+<!-- W2 ICEBERG V3 -->
+<section class="slide" id="s-new-v3" data-title="What's new: Iceberg v3">
+  <div class="kicker">What's new · 2 of 4</div>
+  <h2>Iceberg v3: use cases that used to be painful in open formats <span class="pill ga">GA</span></h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Use case</th><th>Problem in v1/v2</th><th>v3 feature</th><th>In Snowflake</th></tr></thead>
+    <tbody>
+      <tr><td><b>Updates and deletes</b></td><td>Positional delete files pile up, so reads have to merge many files</td><td><b>Deletion vectors</b>: one bitmap per data file</td><td>Fast row-level DML; simpler, faster reads in every engine</td></tr>
+      <tr><td><b>Semi-structured data</b></td><td>JSON stored as strings, a second-class citizen</td><td><b>VARIANT</b> type</td><td>Query with <code>col:path::type</code>, like a native table</td></tr>
+      <tr><td><b>CDC and incremental processing</b></td><td>No row identity across snapshots, so CDC is fragile</td><td><b>Row lineage</b> (row IDs + sequence numbers)</td><td>Powers <b>Streams</b> and <b>Dynamic Iceberg Tables</b> (incremental refresh)</td></tr>
+      <tr><td><b>Location analytics</b></td><td>Geo data needed custom encodings</td><td><b>GEOMETRY / GEOGRAPHY</b> types</td><td>Spatial queries on open tables</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split" style="margin-top:14px">
+<pre><span class="k">CREATE ICEBERG TABLE</span> t (...)
+  CATALOG = <span class="s">'SNOWFLAKE'</span>
+  EXTERNAL_VOLUME = <span class="s">'SNOWFLAKE_MANAGED'</span>
+  ICEBERG_VERSION = 3;
+<span class="c">-- or a database default: ICEBERG_VERSION_DEFAULT = 3</span></pre>
+    <div class="card"><h3>Works in both directions</h3><p>Snowflake reads and writes v3 with Horizon <i>or</i> external catalogs, and external engines read and write v3 Snowflake-managed tables via Horizon's Iceberg REST catalog.</p>
+      <p class="warn" style="margin-top:8px"><b>Architect's note:</b> engine support varies. In our build, PyIceberg 0.10 could not read VARIANT or write v3. Check each engine before adopting new types on shared tables.</p></div>
+  </div>
+  <div class="say"><b>Demo link:</b> VARIANT in Act 1; a DELETE (deletion vectors) in the seed data; Stream + Dynamic Iceberg Table (row lineage) in Acts 4 and 5.</div>
+</section>
+
+<!-- W3 HORIZON MULTI-CATALOG -->
+<section class="slide" id="s-new-horizon" data-title="What's new: Horizon universal governance">
+  <div class="kicker">What's new · 3 of 4 · Horizon Catalog</div>
+  <h2>Universal governance for multi-catalog environments</h2>
+  <svg viewBox="0 0 900 250" role="img" aria-label="Horizon Catalog federating Glue, Unity and Polaris catalogs and serving any engine">
+    <g font-size="14" fill="currentColor" text-anchor="middle">
+      <rect x="20" y="20" width="160" height="50" rx="10" fill="none" stroke="#8a9bb8"/><text x="100" y="50">AWS Glue</text>
+      <rect x="20" y="95" width="160" height="50" rx="10" fill="none" stroke="#8a9bb8"/><text x="100" y="125">Unity Catalog</text>
+      <rect x="20" y="170" width="160" height="50" rx="10" fill="none" stroke="#8a9bb8"/><text x="100" y="200">Polaris / any IRC</text>
+      <rect x="290" y="45" width="320" height="150" rx="14" fill="rgba(41,181,232,.12)" stroke="#29b5e8" stroke-width="2"/>
+      <text x="450" y="80" font-weight="800" font-size="17">Horizon Catalog</text>
+      <text x="450" y="104" font-size="13">built on Apache Polaris™ · Iceberg REST APIs</text>
+      <text x="450" y="128" font-size="13">Catalog-Linked Databases (auto-discovery)</text>
+      <text x="450" y="152" font-size="13">RBAC · FGAC · ABAC · tags · lineage</text>
+      <text x="450" y="176" font-size="13">Access History for every engine</text>
+      <rect x="720" y="20" width="160" height="50" rx="10" fill="none" stroke="#8a9bb8"/><text x="800" y="50">Snowflake</text>
+      <rect x="720" y="95" width="160" height="50" rx="10" fill="none" stroke="#8a9bb8"/><text x="800" y="125">Spark / Trino</text>
+      <rect x="720" y="170" width="160" height="50" rx="10" fill="none" stroke="#8a9bb8"/><text x="800" y="200">PyIceberg / agents</text>
+    </g>
+    <g stroke="#29b5e8" stroke-width="2"><line x1="180" y1="45" x2="290" y2="90"/><line x1="180" y1="120" x2="290" y2="120"/><line x1="180" y1="195" x2="290" y2="150"/>
+      <line x1="610" y1="90" x2="720" y2="45"/><line x1="610" y1="120" x2="720" y2="120"/><line x1="610" y1="150" x2="720" y2="195"/></g>
+  </svg>
+  <div class="grid">
+    <div class="card"><h3>External engines on Snowflake-managed Iceberg <span class="pill ga">GA</span></h3><p>Read <b>and write</b> through Horizon's Iceberg REST catalog. <i>Shown in Act 4.</i></p></div>
+    <div class="card"><h3>Catalog-Linked Databases <span class="pill ga">GA</span></h3><p>Link Glue, Unity, Polaris or any remote Iceberg REST catalog. Tables are auto-discovered and refreshed, with read and write, so data stays in place.</p></div>
+    <div class="card"><h3>Govern data in place <span class="pill pv">Private Preview</span></h3><p>Manage <b>external engine access to externally managed</b> Iceberg tables centrally in Horizon. No duplicating policies in each catalog.</p></div>
+    <div class="card"><h3>Audit across engines <span class="pill pv">Preview</span></h3><p><code>ACCESS_HISTORY</code> with <code>event_source = 'horizon_irc'</code>. <i>Shown in Act 5.</i></p></div>
+  </div>
+  <div class="say"><b>Say:</b> "Access data in place was step one. Governing it in place is step two: one rulebook even when the catalogs are someone else's." No lock-in: Horizon is built on Apache Polaris. The demo doesn't federate an external catalog (none in this account), so Catalog-Linked Databases are slide-only.</div>
+</section>
+
+<!-- W4 POLICIES ACROSS ENGINES -->
+<section class="slide" id="s-new-fgac" data-title="What's new: policies across engines">
+  <div class="kicker">What's new · 3 of 4 · Fine-grained access across engines</div>
+  <h2>Policies that persist at the table, row and column level</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Level</th><th>Defined once in Snowflake</th><th>Enforced for external engines by</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><b>Table</b></td><td>RBAC grants (<code>SELECT</code>, <code>INSERT</code>, ownership)</td><td>Horizon IRC: role-scoped token; credentials vended only for what the role can do</td><td><span class="pill ga">GA</span></td></tr>
+      <tr><td><b>Row</b></td><td>Row access policies</td><td><b>Snowflake Connector for Spark</b>: tables with policies are routed through Snowflake, which returns only permitted rows</td><td><span class="pill ga">GA</span></td></tr>
+      <tr><td><b>Column</b></td><td>Masking and tag-based (ABAC) policies</td><td><b>Iceberg REST Scan Plan API</b>: Horizon evaluates policies and returns a pre-filtered, masked scan plan (engines on Iceberg 1.11+)</td><td><span class="pill pv">Preview</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="flow" style="margin-top:16px">
+    <div class="step">Engine calls <code>loadTable</code></div><span class="arrow">→</span>
+    <div class="step">Horizon checks role + policies</div><span class="arrow">→</span>
+    <div class="step"><b>No policy:</b> vended credentials, direct file read</div><span class="arrow">·</span>
+    <div class="step"><b>Policy:</b> enforced plan via connector / Scan Plan, <b>never raw files</b></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>What our demo proves</h3><p>A plain Iceberg client with no connector asked for policy-protected <code>BOOKINGS</code>, and Horizon <b>refused the raw files</b>, while policy-free products were read directly. The governance boundary holds even for an engine Snowflake doesn't control. <i>Acts 3 and 4.</i></p></div>
+  <div class="say"><b>Say:</b> "Fine-grained access used to stop at the engine boundary. Now the boundary is the catalog." Be honest: masked rows inside Spark need the connector (GA) or Scan Plan (preview). The laptop demo shows the denial path.</div>
+</section>
+
+<!-- W5 OPEN DATA SHARING -->
+<section class="slide" id="s-new-sharing" data-title="What's new: open data sharing">
+  <div class="kicker">What's new · 4 of 4</div>
+  <h2>Share open data within and outside Snowflake</h2>
+  <div class="grid two">
+    <div class="card"><h3>Share Catalog-Linked Databases <span class="pill ga">GA</span></h3><p>Share tables from Polaris, Unity or Glue-linked catalogs directly, without registering thousands of tables one by one.</p></div>
+    <div class="card"><h3>Open table format sharing <span class="pill pv">GA soon</span></h3><p>Share <b>Iceberg and Delta Lake</b> data across regions and clouds with zero ETL. Keeps fine-grained access, auto-fulfilment and egress cost optimisation.</p></div>
+    <div class="card"><h3>Cross-engine access to shared data <span class="pill pv">GA soon</span></h3><p>Consumers read shared data from <b>any IRC-compatible engine</b> (Spark, Trino), so no team is forced onto a new platform.</p></div>
+    <div class="card"><h3>Open sharing to non-Snowflake consumers <span class="pill pv">Public Preview</span></h3><p>Share <b>directly to IRC clients with no Snowflake account required</b>, with full isolation.</p></div>
+  </div>
+  <div class="flow" style="margin-top:16px">
+    <div class="step"><b>1 · Register</b><br><span class="muted">Iceberg / Delta in Horizon</span></div><span class="arrow">→</span>
+    <div class="step"><b>2 · Share</b><br><span class="muted">listing or share, governed</span></div><span class="arrow">→</span>
+    <div class="step"><b>3 · Consume anywhere</b><br><span class="muted">Snowflake · Spark · Trino · BI via JDBC · IRC clients</span></div>
+  </div>
+  <div class="say"><b>SkyHop link:</b> this replaces the nightly SFTP partner extract from Chapter 1: the partner queries live, governed bookings data in place. Slide-only (not in the live demo). Status labels are from Summit '26 ("GA soon" items may have changed by December).</div>
+</section>
+
+<!-- E3 HOW SETUP WORKS -->
+<section class="slide" id="s-explain-setup" data-title="How the demo setup works">
+  <div class="kicker">Before we go live · done off stage</div>
+  <h2>How the setup works, at a high level</h2>
+  <div class="flow">
+    <div class="step"><b>1 · Platform</b><br><span class="muted">warehouse, database, 4 roles, 1 service user (key pair)</span></div><span class="arrow">→</span>
+    <div class="step"><b>2 · Open by default</b><br><span class="muted">database set so every new table is Iceberg v3 on Snowflake Storage</span></div><span class="arrow">→</span>
+    <div class="step"><b>3 · History</b><br><span class="muted">1,200 flights · ~220k fake bookings · last week's holiday surge</span></div><span class="arrow">→</span>
+    <div class="step"><b>4 · Safe product</b><br><span class="muted">daily route summary with no personal data (auto-refreshing)</span></div><span class="arrow">→</span>
+    <div class="step"><b>5 · AI ready</b><br><span class="muted">one load factor definition + the SkyHop Route Assistant</span></div>
+  </div>
+  <div class="grid" style="margin-top:20px">
+    <div class="card"><h3>Who's who (roles)</h3><ul>
+      <li><b>GLOBAL_OPS</b>: Maya / Lena, see everything</li>
+      <li><b>AU_OPS</b>: Australian team, AU flights, masked PII</li>
+      <li><b>ML_ENGINE</b>: Arjun's outside Python tool</li>
+      <li><b>INGEST</b>: the booking website (insert only)</li></ul></div>
+    <div class="card"><h3>One command</h3>
+      <pre>python prep.py</pre>
+      <p class="muted">Rebuilds everything in ~3 minutes. Security rules are left <b>off</b> so we can add them live.</p></div>
+    <div class="card"><h3>What we'll do live</h3><ol>
+      <li>Add the rules once</li><li>Outside tool tries to get in</li><li>Check the audit log</li><li>Ask the AI</li></ol></div>
+  </div>
+  <div class="say"><b>Say:</b> "All of this was set up before the session: same table, same rules engine, no special tricks. Now the interesting part."</div>
+</section>
+
+<!-- 10 DEMO OVERVIEW -->
+<section class="slide" id="s-demo" data-title="Chapter 4: Demo overview">
+  <div class="kicker">Chapter 4 · Let's build it (≈20 min)</div>
+  <h2>Live demo: fixing SkyHop's Monday</h2>
+  <div class="flow">
+    <div class="step"><b>1</b> One command, open table</div><span class="arrow">→</span>
+    <div class="step"><b>2</b> Live data in</div><span class="arrow">→</span>
+    <div class="step"><b>3</b> Govern once</div><span class="arrow">→</span>
+    <div class="step"><b>4</b> External engine, same rules</div><span class="arrow">→</span>
+    <div class="step"><b>5</b> Changes + audit</div><span class="arrow">→</span>
+    <div class="step"><b>6</b> AI on the same copy</div>
+  </div>
+  <div class="grid" style="margin-top:22px">
+    <div class="card"><h3>Data</h3><p>Synthetic SkyHop bookings, passengers (with PII) and flight events</p></div>
+    <div class="card"><h3>Engines</h3><p>Snowflake SQL · Snowpipe Streaming · PyIceberg via Horizon Iceberg REST (Spark uses the same endpoint) · Cortex Agent</p></div>
+    <div class="card"><h3>Success test</h3><p>One load factor number · masked PII everywhere · one audit trail</p></div>
+  </div>
+  <div class="say"><b>Say:</b> "Everything you're about to see runs on one copy of the data. Watch for the moment the external engine asks for raw passport data and the catalog says no."</div>
+</section>
+
+<!-- 11 ACT 1 -->
+<section class="slide" id="s-act1" data-title="Act 1: One command, open table">
+  <div class="actbar"><span class="on">1 Create</span><span>2 Ingest</span><span>3 Govern</span><span>4 Engine</span><span>5 Audit</span><span>6 AI</span></div>
+  <h2>Act 1 · An open table with native simplicity <span class="muted" style="font-size:.5em">(3 min)</span></h2>
+  <div class="split">
+<pre><span class="c">-- Set ONCE by the platform team</span>
+<span class="k">ALTER DATABASE</span> SKYHOP_DEVDAYS <span class="k">SET</span>
+  DEFAULT_METADATA_WRITE_FORMAT = ICEBERG,
+  CATALOG                 = <span class="s">'SNOWFLAKE'</span>,
+  EXTERNAL_VOLUME         = SNOWFLAKE_MANAGED,
+  ICEBERG_VERSION_DEFAULT = 3;
+
+<span class="c">-- An ordinary CREATE TABLE ...</span>
+<span class="k">CREATE TABLE</span> CORE.BOOKING_ANCILLARIES (
+  booking_id  STRING,
+  ancillaries VARIANT     <span class="c">-- Iceberg v3 semi-structured</span>
+);
+
+<span class="c">-- ... is an open Iceberg v3 table</span>
+<span class="k">SHOW ICEBERG TABLES IN SCHEMA</span> CORE;
+<span class="c">-- external_volume_name = SNOWFLAKE_MANAGED</span>
+<span class="c">-- catalog_name = SNOWFLAKE · format_version = 3</span></pre>
+    <div class="card"><h3>What the audience should notice</h3><ul>
+      <li>No S3 bucket, IAM role or external volume setup</li>
+      <li>Encryption, fail-safe and table maintenance are handled for you</li>
+      <li>Existing <code>CREATE TABLE</code> scripts work unchanged</li>
+      <li><code>ancillaries:meal::STRING</code> queries VARIANT like any column</li></ul>
+      <p class="muted" style="margin-top:10px">Solves for: Maya ("I don't want to run a lake")</p></div>
+  </div>
+  <div class="say"><b>Run:</b> <code>sql/01_act1_create.sql</code>. <b>Say:</b> "BOOKINGS and FLIGHTS were created exactly like this, then loaded overnight: about 220k synthetic bookings."</div>
+</section>
+
+<!-- 12 ACT 2 -->
+<section class="slide" id="s-act2" data-title="Act 2: Live data in">
+  <div class="actbar"><span>1 Create</span><span class="on">2 Ingest</span><span>3 Govern</span><span>4 Engine</span><span>5 Audit</span><span>6 AI</span></div>
+  <h2>Act 2 · Bookings stream in live <span class="muted" style="font-size:.5em">(3 min)</span></h2>
+  <div class="split">
+<pre><span class="c"># engine/producer.py: Snowpipe Streaming (high-performance SDK)</span>
+<span class="k">from</span> snowflake.ingest.streaming <span class="k">import</span> StreamingIngestClient
+
+client = StreamingIngestClient(<span class="s">"skyhop_booking_engine"</span>,
+           <span class="s">"SKYHOP_DEVDAYS"</span>, <span class="s">"CORE"</span>, <span class="s">"BOOKINGS-STREAMING"</span>,
+           properties={..., <span class="s">"role"</span>: <span class="s">"SKYHOP_INGEST"</span>,
+                       <span class="s">"authorization_type"</span>: <span class="s">"JWT"</span>})
+channel, _ = client.open_channel(<span class="s">"booking-engine-1"</span>)
+
+<span class="k">for</span> _ <span class="k">in</span> range(rate):
+    channel.append_row(fake_booking(), offset)</pre>
+    <div class="card"><h3>Point to make</h3><ul>
+      <li>Rows land directly in the <b>open Iceberg v3 table</b>, with no staging copy</li>
+      <li>Seconds of latency, so the dashboard and the model see the same rows</li>
+      <li>Run <code>SELECT COUNT(*)</code> twice and watch it grow</li></ul>
+      <p class="muted" style="margin-top:10px">Removes: the nightly export and the "stale by 24h" partner extract</p></div>
+  </div>
+  <div class="say"><b>Run:</b> <code>python producer.py --rate 200 --seconds 90</code>. <b>Optional beat:</b> run <code>ml_job.py</code> now, before Act 3. It prints "raw read succeeded: governance gap". That's Monday's leak, live.</div>
+</section>
+
+<!-- 13 ACT 3 -->
+<section class="slide" id="s-act3" data-title="Act 3: Govern once">
+  <div class="actbar"><span>1 Create</span><span>2 Ingest</span><span class="on">3 Govern</span><span>4 Engine</span><span>5 Audit</span><span>6 AI</span></div>
+  <h2>Act 3 · Write the policy once <span class="muted" style="font-size:.5em">(4 min)</span></h2>
+  <div class="split">
+<pre><span class="k">CREATE MASKING POLICY</span> GOV.MASK_PII <span class="k">AS</span> (v STRING)
+<span class="k">RETURNS</span> STRING -&gt;
+  <span class="k">CASE WHEN</span> IS_ROLE_IN_SESSION(<span class="s">'SKYHOP_GLOBAL_OPS'</span>) <span class="k">THEN</span> v
+       <span class="k">ELSE</span> <span class="s">'***MASKED***'</span> <span class="k">END</span>;
+<span class="k">ALTER TABLE</span> CORE.BOOKINGS <span class="k">MODIFY COLUMN</span> passport_no
+  <span class="k">SET MASKING POLICY</span> GOV.MASK_PII;   <span class="c">-- + pax_email</span>
+
+<span class="k">CREATE ROW ACCESS POLICY</span> GOV.RAP_REGION <span class="k">AS</span> (origin STRING)
+<span class="k">RETURNS</span> BOOLEAN -&gt;
+  IS_ROLE_IN_SESSION(<span class="s">'SKYHOP_GLOBAL_OPS'</span>)
+  <span class="k">OR</span> (IS_ROLE_IN_SESSION(<span class="s">'SKYHOP_AU_OPS'</span>)
+      <span class="k">AND</span> origin <span class="k">IN</span> (<span class="s">'SYD'</span>,<span class="s">'MEL'</span>,<span class="s">'BNE'</span>,<span class="s">'PER'</span>,<span class="s">'OOL'</span>));
+<span class="k">ALTER TABLE</span> CORE.BOOKINGS
+  <span class="k">ADD ROW ACCESS POLICY</span> GOV.RAP_REGION <span class="k">ON</span> (origin);</pre>
+    <div class="card"><h3>Same query, two roles (tested result)</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Role</th><th>passport_no</th><th>Rows</th><th>Origins</th></tr></thead>
+        <tbody><tr><td>SKYHOP_GLOBAL_OPS</td><td>N9999996</td><td>~220k</td><td>9</td></tr>
+        <tr><td>SKYHOP_AU_OPS</td><td class="ok">***MASKED***</td><td>~159k</td><td>5</td></tr></tbody>
+      </table></div>
+      <p class="muted" style="margin-top:10px">Columns are also tagged <code>GOV.PII_TYPE</code>, so sensitivity is metadata. Solves for: Lena. So far, though, that's only inside Snowflake.</p></div>
+  </div>
+  <div class="say"><b>Run:</b> <code>sql/03_act3_govern.sql</code> (safe to re-run).</div>
+</section>
+
+<!-- 14 ACT 4 -->
+<section class="slide" id="s-act4" data-title="Act 4: Another engine, same rules">
+  <div class="actbar"><span>1 Create</span><span>2 Ingest</span><span>3 Govern</span><span class="on">4 Engine</span><span>5 Audit</span><span>6 AI</span></div>
+  <h2>Act 4 · Arjun's engine hits the same rulebook <span class="muted" style="font-size:.5em">(5 min, the key moment)</span></h2>
+  <div class="split">
+<pre><span class="c"># engine/ml_job.py: PyIceberg, NO Snowflake driver, NO warehouse</span>
+<span class="k">from</span> pyiceberg.catalog.rest <span class="k">import</span> RestCatalog
+cat = RestCatalog(<span class="s">"horizon"</span>,
+  uri=<span class="s">"https://&lt;org-acct&gt;.snowflakecomputing.com/polaris/api/catalog"</span>,
+  warehouse=<span class="s">"SKYHOP_DEVDAYS"</span>,
+  token=horizon_token(),   <span class="c"># key-pair JWT → role SKYHOP_ML_ENGINE</span>
+  **{<span class="s">"header.X-Iceberg-Access-Delegation"</span>: <span class="s">"vended-credentials"</span>})
+
+<span class="c"># 1) raw, policy-protected table</span>
+cat.load_table(<span class="s">"CORE.BOOKINGS"</span>).scan().to_arrow()
+<span class="c"># → ✔ DENIED: raw files withheld (ACCESS_DENIED)</span>
+
+<span class="c"># 2) governed, PII-free data products: direct Parquet reads</span>
+cat.load_table(<span class="s">"CORE.ROUTE_DAILY_DEMAND"</span>).scan().to_arrow()
+
+<span class="c"># 3) WRITE features back: a new Iceberg table in Horizon</span>
+cat.create_table(<span class="s">"ML.ROUTE_DEMAND_FEATURES"</span>, schema).append(feats)</pre>
+    <div class="card"><h3>What just happened</h3><ul>
+      <li>The standard Iceberg REST <code>loadTable</code> call, the same one Spark and Trino use</li>
+      <li>Policy-protected table: Horizon <b>won't hand out raw files</b> to an engine that can't enforce the policies</li>
+      <li>Policy-free products (a <b>dynamic Iceberg table</b>) are read directly with the engine's own compute</li>
+      <li>The write-back is queryable in Snowflake SQL straight away, and the writing role owns it</li></ul>
+      <p class="ok" style="margin-top:10px"><b>Monday's leak can't happen now.</b> No unmasked copy, no raw bypass.</p>
+      <p class="muted">Need masked rows <i>in</i> Spark? Use the Snowflake Spark connector <span class="pill ga">GA</span> or the Scan Plan API <span class="pill pv">Preview</span>.</p></div>
+  </div>
+  <div class="say"><b>Run:</b> <code>python ml_job.py</code>. <b>Say:</b> "Arjun can't get the raw data, and he doesn't need it. He gets a governed data product on the same storage, and what he writes is governed too." <b>Honest note:</b> PyIceberg 0.10 can't read v3 VARIANT or write v3 yet. Engine support for v3 features varies.</div>
+</section>
+
+<!-- 15 ACT 5 -->
+<section class="slide" id="s-act5" data-title="Act 5: Changes and audit">
+  <div class="actbar"><span>1 Create</span><span>2 Ingest</span><span>3 Govern</span><span>4 Engine</span><span class="on">5 Audit</span><span>6 AI</span></div>
+  <h2>Act 5 · Track changes, audit every engine <span class="muted" style="font-size:.5em">(3 min)</span></h2>
+  <div class="split">
+<pre><span class="c">-- Change tracking on the Iceberg v3 table (row lineage)</span>
+<span class="k">SELECT</span> METADATA$ACTION, COUNT(*)
+<span class="k">FROM</span> CORE.BOOKINGS_CHANGES <span class="k">GROUP BY</span> 1;
+<span class="c">-- INSERT: live bookings from Act 2 · DELETE: the MEL-OOL dip</span>
+
+<span class="c">-- Lena's single audit view across engines</span>
+<span class="k">SELECT</span> ah.query_start_time, ah.user_name,
+       IFF(m.value <span class="k">IS NOT NULL</span>,<span class="s">'WRITE'</span>,<span class="s">'READ'</span>) action,
+       COALESCE(m.value:objectName, r.value:objectName) obj
+<span class="k">FROM</span> SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY ah,
+     <span class="k">LATERAL FLATTEN</span>(ah.direct_objects_accessed, outer=&gt;TRUE) r,
+     <span class="k">LATERAL FLATTEN</span>(ah.objects_modified, outer=&gt;TRUE) m
+<span class="k">WHERE</span> ah.event_source = <span class="s">'horizon_irc'</span>
+<span class="k">ORDER BY</span> 1 <span class="k">DESC</span>;</pre>
+    <div class="card"><h3>Tested result</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>user</th><th>action</th><th>object</th></tr></thead>
+        <tbody>
+          <tr><td>SKYHOP_ENGINE_SVC</td><td>WRITE</td><td>ML.ROUTE_DEMAND_FEATURES</td></tr>
+          <tr><td>SKYHOP_ENGINE_SVC</td><td>READ</td><td>CORE.ROUTE_DAILY_DEMAND</td></tr>
+          <tr><td>SKYHOP_ENGINE_SVC</td><td>READ</td><td>CORE.FLIGHTS</td></tr>
+          <tr><td>SKYHOP_ENGINE_SVC</td><td class="warn">READ (denied)</td><td>CORE.BOOKINGS</td></tr>
+        </tbody></table></div>
+      <p class="muted" style="margin-top:10px">Even the blocked attempt is on record: one query instead of logs from four platforms. ACCOUNT_USAGE has latency, so run Act 4 again ~30 min before the talk.</p></div>
+  </div>
+  <div class="say"><b>Run:</b> <code>sql/05_act5_changes_audit.sql</code></div>
+</section>
+
+<!-- 16 ACT 6 -->
+<section class="slide" id="s-act6" data-title="Act 6: AI on the same copy">
+  <div class="actbar"><span>1 Create</span><span>2 Ingest</span><span>3 Govern</span><span>4 Engine</span><span>5 Audit</span><span class="on">6 AI</span></div>
+  <h2>Act 6 · One definition of load factor, for people and AI <span class="muted" style="font-size:.5em">(2 min)</span></h2>
+  <div class="split">
+<pre><span class="k">CREATE SEMANTIC VIEW</span> SEM.ROUTE_PERFORMANCE
+  <span class="k">TABLES</span> (
+    daily <span class="k">AS</span> CORE.ROUTE_DAILY_DEMAND <span class="k">PRIMARY KEY</span> (route, flight_date),
+    feat  <span class="k">AS</span> ML.ROUTE_DEMAND_FEATURES <span class="k">PRIMARY KEY</span> (route)
+          <span class="c">-- ↑ written by the external engine</span>
+  )
+  <span class="k">RELATIONSHIPS</span> (daily (route) <span class="k">REFERENCES</span> feat)
+  ...
+  <span class="k">METRICS</span> (
+    daily.load_factor <span class="k">AS</span>
+      SUM(daily.f_seats_sold) / NULLIF(SUM(daily.f_seats_available),0)
+      <span class="k">COMMENT</span> = <span class="s">'THE SkyHop load factor. One definition.'</span>
+  );
+
+<span class="k">CREATE AGENT</span> SEM.SKYHOP_ROUTE_AGENT ... <span class="c">-- tool: this semantic view</span></pre>
+    <div class="card"><h3>Ask "SkyHop Route Assistant"</h3>
+      <p class="quote" style="font-size:clamp(15px,1.5vw,20px)">"What is the load factor for SYD-MEL this week, and which Australian routes show rising demand?"</p>
+      <ul><li>Tested answer: <b>SYD-MEL ≈ 97%</b>, the same number as the semantic view query</li>
+      <li>Flags <b>MEL-SYD and SYD-MEL as RISING</b> (~+20–24%), using features the <b>external engine wrote</b> minutes earlier</li>
+      <li>Runs under the asking user's role, so the same governance applies</li></ul>
+      <p class="ok" style="margin-top:10px"><b>One number. Dashboard, model and AI agree.</b></p></div>
+  </div>
+  <div class="say"><b>Show in:</b> Snowsight › AI &amp; ML › Agents › SkyHop Route Assistant. Exact figures change slightly after each reset because the data is random.</div>
+</section>
+
+<!-- 17 AFTER -->
+<section class="slide" id="s-after" data-title="Chapter 5: Monday, after">
+  <div class="kicker">Chapter 5 · The resolution</div>
+  <h2>The next Monday at SkyHop Air</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>Before</th><th>After</th></tr></thead>
+    <tbody>
+      <tr><td><b>Copies of bookings</b></td><td class="bad">4</td><td class="ok">1</td></tr>
+      <tr><td><b>Pipelines to keep in sync</b></td><td class="bad">4 nightly</td><td class="ok">1 stream</td></tr>
+      <tr><td><b>Where policies are defined</b></td><td class="bad">Per engine (and missing in Spark)</td><td class="ok">Once, in Horizon</td></tr>
+      <tr><td><b>Audit</b></td><td class="bad">Collected from 4 systems</td><td class="ok">One ACCESS_HISTORY query</td></tr>
+      <tr><td><b>Load factor</b></td><td class="bad">87% / 82% / 91%</td><td class="ok">One governed metric</td></tr>
+      <tr><td><b>Partner data feed</b></td><td class="bad">Nightly SFTP CSV, stale by 24h</td><td class="ok">Open data sharing: live, governed, no copy</td></tr>
+      <tr><td><b>Arjun's tooling</b></td><td>Spark / Python</td><td class="ok">Still his own engine: no lock-in, no rewrite</td></tr>
+    </tbody>
+  </table></div>
+  <div class="say"><b>Say:</b> "Notice what didn't change: every team kept its engine. We changed the contract underneath them."</div>
+</section>
+
+<!-- 18 TRADEOFFS -->
+<section class="slide" id="s-tradeoffs" data-title="Architect trade-offs">
+  <div class="kicker">The honest part</div>
+  <h2>Trade-offs I'd raise in your design review</h2>
+  <div class="grid two">
+    <div class="card"><h3>Native or Iceberg?</h3><p>Iceberg pays off when a <b>second engine really exists</b>. Snowflake-only workloads are still simplest on native tables.</p></div>
+    <div class="card"><h3>Managed or self-managed storage?</h3><p>Weigh compaction, orphan files, IAM, encryption and DR toil against data residency needs and existing lake investment.</p></div>
+    <div class="card"><h3>Fine-grained rules in other engines</h3><p>Spark is enforced through the connector today. Other engines depend on <b>Scan Plan API</b> support (Iceberg 1.11+). Check this per engine before promising your CISO anything.</p></div>
+    <div class="card"><h3>Who writes to which table</h3><p>Multi-engine <i>reads</i> are easy. For <i>writes</i>, give each table <b>one owning engine</b> to avoid commit conflicts and blurred accountability.</p></div>
+    <div class="card"><h3>Preview vs GA</h3><p>Several capabilities are in preview. Label them, and design so you can fall back without re-platforming.</p></div>
+    <div class="card"><h3>Cost model</h3><p>Requests from external engines and fine-grained enforcement that routes through Snowflake compute have costs. Model them before you go live.</p></div>
+  </div>
+</section>
+
+<!-- 19 PATH -->
+<section class="slide" id="s-path" data-title="Adoption path">
+  <div class="kicker">What to do on Monday</div>
+  <h2>A path you can start this quarter</h2>
+  <div class="flow">
+    <div class="step"><b>1 · Pick</b><br><span class="muted">one domain used by 2+ engines</span></div><span class="arrow">→</span>
+    <div class="step"><b>2 · Land</b><br><span class="muted">as managed Iceberg v3</span></div><span class="arrow">→</span>
+    <div class="step"><b>3 · Govern</b><br><span class="muted">move policies into Horizon</span></div><span class="arrow">→</span>
+    <div class="step"><b>4 · Connect</b><br><span class="muted">engines via the Iceberg REST catalog; federate catalogs with Catalog-Linked Databases</span></div><span class="arrow">→</span>
+    <div class="step"><b>5 · Retire</b><br><span class="muted">copies, one at a time</span></div>
+  </div>
+  <div class="grid" style="margin-top:24px">
+    <div class="card"><h3>Measure</h3><p>Copies removed · pipelines removed · policy definitions reduced to one</p></div>
+    <div class="card"><h3>Prove</h3><p>A masked column read from Spark, and that read shown in ACCESS_HISTORY</p></div>
+    <div class="card"><h3>Scale</h3><p>Add semantic views, then agents, then sharing without copies</p></div>
+  </div>
+</section>
+
+<!-- 19b COVERAGE -->
+<section class="slide" id="s-coverage" data-title="What we covered">
+  <div class="kicker">Recap · the session promise</div>
+  <h2>Everything the abstract promised, and where you saw it</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Session promise</th><th>Explained</th><th>Shown live</th></tr></thead>
+    <tbody>
+      <tr><td>Multi-engine access on a <b>single data copy</b></td><td>Chapters 1–2</td><td class="ok">Acts 2, 4, 6: one BOOKINGS copy used by SQL, streaming, PyIceberg and AI</td></tr>
+      <tr><td><b>Iceberg v3</b>: more use cases</td><td>What's new 2</td><td class="ok">VARIANT (Act 1) · deletion vectors (seed DELETE) · row lineage via Stream + Dynamic Iceberg Table (Acts 4–5)</td></tr>
+      <tr><td><b>Snowflake Storage for Iceberg</b>: no bucket management</td><td>What's new 1</td><td class="ok">Act 1: plain CREATE TABLE → SNOWFLAKE_MANAGED v3</td></tr>
+      <tr><td>Horizon: <b>universal governance across catalogs</b></td><td>What's new 3</td><td class="warn">Explained only (Catalog-Linked Databases, govern in place)</td></tr>
+      <tr><td><b>Fine-grained policies</b> across engines (table / row / column)</td><td>What's new 3</td><td class="ok">Acts 3–4: RBAC role token; masked + row-filtered in Snowflake; raw files refused to the external engine</td></tr>
+      <tr><td>Audit across engines</td><td>What's new 3</td><td class="ok">Act 5: ACCESS_HISTORY <code>horizon_irc</code>, including the denied read</td></tr>
+      <tr><td><b>Share open data</b> within and outside Snowflake</td><td>What's new 4</td><td class="warn">Explained only (replaces SkyHop's SFTP extract)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="say"><b>Say:</b> "Two items were explained but not shown live: federating an external catalog and open sharing. Ask me in Q&amp;A, or try them with the repo."</div>
+</section>
+
+<!-- 20 TAKEAWAYS -->
+<section class="slide" id="s-takeaways" data-title="Takeaways">
+  <div class="kicker">Takeaways</div>
+  <h2>Three things to remember</h2>
+  <div class="grid">
+    <div class="card"><div class="big">1</div><h3>Copies are a symptom</h3><p>The cause is engines owning your storage, policies and meaning. Separate them.</p></div>
+    <div class="card"><div class="big">2</div><h3>Make the catalog the control plane</h3><p>Snowflake Storage for Iceberg v3 + Horizon gives one copy, one rulebook, any engine, any catalog, and sharing without copies.</p></div>
+    <div class="card"><div class="big">3</div><h3>Govern once, enforce everywhere</h3><p>Then AI can be trusted, because it reads the same governed truth as everyone else.</p></div>
+  </div>
+  <p class="lead" style="margin-top:28px">Thank you · Questions? <span class="accent">— Priyanka Srivastava</span></p>
+</section>
+
+
+<!-- APPENDIX A1 -->
+<section class="slide" id="s-app-repo" data-title="Appendix A: Repo and setup">
+  <div class="kicker">Appendix A · Build it yourself</div>
+  <h2>The repo and a one-command setup</h2>
+  <div class="split">
+<pre>Dev day/
+├── DevDays_MultiEngine_Story.html   <span class="c"># this deck</span>
+├── README.md
+└── skyhop_demo/
+    ├── README.md                    <span class="c"># runbook</span>
+    ├── requirements.txt
+    ├── prep.py                      <span class="c"># reset before the talk</span>
+    ├── engine/
+    │   ├── horizon.py               <span class="c"># Iceberg REST auth (key-pair JWT)</span>
+    │   ├── producer.py              <span class="c"># Act 2: Snowpipe Streaming</span>
+    │   └── ml_job.py                <span class="c"># Act 4: external engine</span>
+    └── sql/
+        ├── 00_setup.sql             <span class="c"># WH, DB, roles, service user, defaults</span>
+        ├── 01_act1_create.sql
+        ├── 02_seed_data.sql         <span class="c"># 1,200 flights, ~220k bookings</span>
+        ├── 03_act3_govern.sql
+        ├── 04_prebuild_products.sql <span class="c"># stream + dynamic Iceberg table</span>
+        ├── 05_act5_changes_audit.sql
+        ├── 06_act6_ai.sql           <span class="c"># semantic view + agent</span>
+        └── 99_teardown.sql</pre>
+    <div class="card"><h3>Setup</h3>
+<pre>python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+<span class="c"># key pair for SKYHOP_ENGINE_SVC</span>
+openssl genrsa 2048 | openssl pkcs8 -topk8 \
+  -inform PEM -out keys/skyhop_engine_key.p8 -nocrypt
+<span class="c"># build everything</span>
+.venv/bin/python prep.py --with-setup</pre>
+      <ul style="margin-top:10px"><li>Tested: AWS ap-southeast-2, Python 3.9.6</li>
+      <li>PyIceberg 0.10 · Snowpipe Streaming SDK 1.9.4 · connector 4.5</li>
+      <li>Needs SYSADMIN + SECURITYADMIN (+ ACCOUNTADMIN for audit)</li>
+      <li><code>keys/</code> is git-ignored: never commit it</li></ul></div>
+  </div>
+</section>
+
+<!-- APPENDIX A2 -->
+<section class="slide" id="s-app-objects" data-title="Appendix B: What gets built">
+  <div class="kicker">Appendix B · Objects</div>
+  <h2>Everything the demo creates (all prefixed SKYHOP_)</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Object</th><th>Type</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>SKYHOP_DEVDAYS</code></td><td>Database</td><td>Default: <code>DEFAULT_METADATA_WRITE_FORMAT=ICEBERG</code>, <code>ICEBERG_VERSION_DEFAULT=3</code>, <code>SNOWFLAKE_MANAGED</code></td></tr>
+      <tr><td><code>CORE.FLIGHTS</code> · <code>CORE.BOOKINGS</code></td><td>Managed Iceberg v3</td><td>20 routes × 60 days; ~220k bookings with PII (name, email, passport)</td></tr>
+      <tr><td><code>CORE.BOOKING_ANCILLARIES</code></td><td>Managed Iceberg v3</td><td>VARIANT column (Act 1), kept apart so BOOKINGS stays readable by v2-only engines</td></tr>
+      <tr><td><code>GOV.MASK_PII</code> · <code>GOV.RAP_REGION</code> · <code>GOV.PII_TYPE</code></td><td>Masking policy · row access policy · tag</td><td>PII visible only to GLOBAL_OPS; AU_OPS sees AU-origin rows only</td></tr>
+      <tr><td><code>CORE.BOOKINGS_CHANGES</code></td><td>Stream</td><td>Change tracking on Iceberg v3 (row lineage)</td></tr>
+      <tr><td><code>CORE.ROUTE_DAILY_DEMAND</code></td><td>Dynamic Iceberg table, incremental, 1-min lag</td><td>PII-free data product external engines may read</td></tr>
+      <tr><td><code>ML.ROUTE_DEMAND_FEATURES</code></td><td>Iceberg v2, created via Horizon</td><td>Written by PyIceberg; owned by SKYHOP_ML_ENGINE</td></tr>
+      <tr><td><code>SEM.ROUTE_PERFORMANCE</code> · <code>SEM.SKYHOP_ROUTE_AGENT</code></td><td>Semantic view · Cortex Agent</td><td>One <code>load_factor</code> definition; natural-language Q&amp;A</td></tr>
+      <tr><td><code>SKYHOP_GLOBAL_OPS</code> · <code>_AU_OPS</code> · <code>_ML_ENGINE</code> · <code>_INGEST</code></td><td>Roles</td><td>Maya/Lena · regional ops · Arjun's engine · booking engine</td></tr>
+      <tr><td><code>SKYHOP_ENGINE_SVC</code> · <code>SKYHOP_DEMO_WH</code></td><td>Service user (key pair) · XS warehouse</td><td>External engine + streaming identity · 60s auto-suspend</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- APPENDIX A3 -->
+<section class="slide" id="s-app-run" data-title="Appendix C: Run sequence and verified results">
+  <div class="kicker">Appendix C · Run sequence</div>
+  <h2>Commands and the results we verified</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Step</th><th>Command</th><th>Verified result</th></tr></thead>
+    <tbody>
+      <tr><td>Reset</td><td><code>python prep.py</code></td><td>Seed, stream, dynamic table, ML job, semantic view, agent rebuilt in ~3 min</td></tr>
+      <tr><td>Act 1</td><td><code>sql/01_act1_create.sql</code></td><td><code>SNOWFLAKE_MANAGED</code> · catalog <code>SNOWFLAKE</code> · format v3 · VARIANT queryable</td></tr>
+      <tr><td>Act 2</td><td><code>engine/producer.py --rate 200</code></td><td>Streamed rows visible in the Iceberg table (500 / 1,500 in tests)</td></tr>
+      <tr><td><i>Optional</i></td><td><code>engine/ml_job.py</code> before Act 3</td><td class="bad">"raw read succeeded: governance gap"</td></tr>
+      <tr><td>Act 3</td><td><code>sql/03_act3_govern.sql</code></td><td>GLOBAL_OPS: ~220k rows, 9 origins, raw PII · AU_OPS: ~159k, 5 origins, <code>***MASKED***</code></td></tr>
+      <tr><td>Act 4</td><td><code>engine/ml_job.py</code></td><td class="ok">BOOKINGS raw files <b>denied</b> · FLIGHTS + dynamic table read · 20 feature rows written</td></tr>
+      <tr><td>Act 5</td><td><code>sql/05_act5_changes_audit.sql</code></td><td>Stream INSERT/DELETE counts · <code>horizon_irc</code> READ/WRITE rows incl. denied BOOKINGS read</td></tr>
+      <tr><td>Act 6</td><td>Agent: "load factor SYD-MEL this week…"</td><td>97.8%, same as the semantic view · SYD-MEL / MEL-SYD flagged RISING</td></tr>
+      <tr><td>Cleanup</td><td><code>sql/99_teardown.sql</code></td><td>Drops DB, warehouse, user, roles</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted" style="font-size:13px">Data is random: exact counts and percentages shift slightly after each reset.</p>
+</section>
+
+<!-- APPENDIX A4 -->
+<section class="slide" id="s-app-auth" data-title="Appendix D: How the external engine connects">
+  <div class="kicker">Appendix D · Under the hood</div>
+  <h2>How an external engine connects to Horizon</h2>
+  <div class="flow">
+    <div class="step"><b>1</b> Service user signs a <b>key-pair JWT</b></div><span class="arrow">→</span>
+    <div class="step"><b>2</b> <code>POST /v1/oauth/tokens</code><br><span class="muted">scope = session:role:SKYHOP_ML_ENGINE</span></div><span class="arrow">→</span>
+    <div class="step"><b>3</b> Bearer token → <code>loadTable</code><br><span class="muted">X-Iceberg-Access-Delegation: vended-credentials</span></div><span class="arrow">→</span>
+    <div class="step"><b>4</b> Horizon checks <b>role + policies</b><br><span class="muted">vends short-lived storage creds, or refuses</span></div>
+  </div>
+<pre style="margin-top:16px"><span class="c"># engine/horizon.py (abridged)</span>
+IRC_URI = <span class="s">f"https://{ACCOUNT_URL_ID}.snowflakecomputing.com/polaris/api/catalog"</span>
+token = requests.post(<span class="s">f"{IRC_URI}/v1/oauth/tokens"</span>, data={
+    <span class="s">"grant_type"</span>: <span class="s">"client_credentials"</span>,
+    <span class="s">"scope"</span>: <span class="s">f"session:role:{ROLE}"</span>,
+    <span class="s">"client_secret"</span>: keypair_jwt()}).json()[<span class="s">"access_token"</span>]
+cat = RestCatalog(<span class="s">"horizon"</span>, uri=IRC_URI, warehouse=<span class="s">"SKYHOP_DEVDAYS"</span>, token=token,
+                  **{<span class="s">"header.X-Iceberg-Access-Delegation"</span>: <span class="s">"vended-credentials"</span>})
+<span class="c"># Spark: same URI/warehouse/token as spark.sql.catalog.horizon.* (type=rest)</span></pre>
+  <p class="muted" style="margin-top:10px">No PAT or password, and no network-policy change needed for key-pair service users. The Snowflake "warehouse" in Iceberg REST terms = the database.</p>
+</section>
+
+<!-- APPENDIX A5 -->
+<section class="slide" id="s-app-lessons" data-title="Appendix E: Lessons from building it">
+  <div class="kicker">Appendix E · What we hit while building</div>
+  <h2>Lessons from building it</h2>
+  <div class="grid two">
+    <div class="card"><h3>Iceberg grants are their own type</h3><p><code>GRANT SELECT ON FUTURE TABLES</code> doesn't cover Iceberg tables. Use <code>… ON [FUTURE|ALL] ICEBERG TABLES</code> and <code>GRANT SELECT ON DYNAMIC TABLE</code>.</p></div>
+    <div class="card"><h3>Engine v3 support varies</h3><p>PyIceberg 0.10 failed to parse a <code>variant</code> field and couldn't write v3 manifests. Schema <i>history</i> counts: after dropping a VARIANT column the table still failed until it was rebuilt.</p></div>
+    <div class="card"><h3>Policy-protected = no raw files</h3><p>Metadata loads, but file reads get <code>ACCESS_DENIED</code>. Design PII-free <b>data products</b> (e.g. a dynamic Iceberg table) for external engines.</p></div>
+    <div class="card"><h3>Semantic view naming</h3><p>A metric with the same name as a column (<code>revenue_aud</code>) raised "cyclic reference". Give facts and metrics distinct names.</p></div>
+    <div class="card"><h3>Audit latency</h3><p><code>ACCESS_HISTORY</code> rows for <code>horizon_irc</code> appeared within minutes in testing, but ACCOUNT_USAGE latency can be longer. Pre-run Act 4.</p></div>
+    <div class="card"><h3>Cost hygiene</h3><p>A 1-minute dynamic table keeps a scheduler running. Suspend it between rehearsals; the warehouse auto-suspends after 60s.</p></div>
+  </div>
+</section>
+
+</div>
+
+<div class="nav" role="navigation" aria-label="Slide navigation">
+  <button type="button" id="prev" aria-label="Previous slide">← Prev</button>
+  <button type="button" id="next" aria-label="Next slide">Next →</button>
+  <span class="count" id="count"></span>
+  <span class="title" id="stitle"></span>
+  <button type="button" id="notes" aria-pressed="true">Speaker notes: on</button>
+</div>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('section.slide'));
+    var i = 0;
+    var count = document.getElementById('count');
+    var stitle = document.getElementById('stitle');
+    var progress = document.getElementById('progress');
+    function show(n) {
+      i = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach(function (s, k) { s.classList.toggle('active', k === i); });
+      count.textContent = (i + 1) + ' / ' + slides.length;
+      stitle.textContent = slides[i].dataset.title || '';
+      progress.style.width = ((i + 1) / slides.length * 100) + '%';
+      slides[i].scrollTop = 0;
+    }
+    document.getElementById('prev').addEventListener('click', function () { show(i - 1); });
+    document.getElementById('next').addEventListener('click', function () { show(i + 1); });
+    var notesBtn = document.getElementById('notes');
+    function toggleNotes() {
+      var hidden = document.body.classList.toggle('hide-notes');
+      notesBtn.textContent = 'Speaker notes: ' + (hidden ? 'off' : 'on');
+      notesBtn.setAttribute('aria-pressed', String(!hidden));
+    }
+    notesBtn.addEventListener('click', toggleNotes);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(i + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(i - 1); }
+      else if (e.key === 'Home') { show(0); }
+      else if (e.key === 'End') { show(slides.length - 1); }
+      else if (e.key === 'n' || e.key === 'N') { toggleNotes(); }
+    });
+    var touchX = null;
+    document.addEventListener('touchstart', function (e) { touchX = e.touches[0].clientX; }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (touchX === null) return;
+      var dx = e.changedTouches[0].clientX - touchX;
+      if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1));
+      touchX = null;
+    });
+    show(0);
+  })();
+</script>
+</body>
+</html>

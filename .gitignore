@@ -1,0 +1,20 @@
+# secrets / local env
+skyhop_demo/keys/
+skyhop_demo/sql/00b_set_key.sql
+.venv/
+**/.venv/
+__pycache__/
+*.p8
+*.pem
+.env
+.DS_Store
+# Snowflake-internal Summit decks and promo image (not ours to publish)
+*.pptx
+*.png
+# our generated deck uses the Snowflake template: publish the HTML deck only
+DevDays_MultiEngine_Story.backup-*.pptx
+# merged deck contains Snowflake's official slides: keep out of the repo
+DevDays_Priyanka_OneCopyManyEngines.pptx
+DevDays_Final_Takeaway.pptx
+# builds the .pptx from the Snowflake template (kept locally, not published)
+build_devdays_pptx.py
